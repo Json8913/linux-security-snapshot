@@ -1,0 +1,16 @@
+name: Read-only automation tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bash syntax
+        run: bash -n scripts/security_snapshot.sh
+      - name: Offline tests
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v

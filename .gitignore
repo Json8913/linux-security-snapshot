@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+/evidence/
+/snapshot-*/
+*.log
+*.pcap
+*.pcapng
+.env
