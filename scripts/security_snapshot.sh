@@ -24,12 +24,20 @@ trap 'rm -rf -- "$tmp"' EXIT
 printf 'Snapshot at %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$tmp/metadata.txt"
 printf 'Kernel: %s\n' "$(uname -r)" >> "$tmp/metadata.txt"
 if [[ -r /etc/os-release ]]; then grep -E '^(NAME|VERSION_ID)=' /etc/os-release >> "$tmp/metadata.txt" || :; fi
+printf 'Check\tStatus\tExit code\n' > "$tmp/summary.tsv"
 command_record() {
-  local name="$1"; shift
+  local name="$1" rc; shift
   if command -v "$1" >/dev/null 2>&1; then
-    { "$@" 2>&1 || echo '[COMMAND FAILED OR INSUFFICIENT PERMISSION]'; } > "$tmp/$name.txt"
+    if "$@" > "$tmp/$name.txt" 2>&1; then
+      printf '%s\tCOLLECTED\t0\n' "$name" >> "$tmp/summary.tsv"
+    else
+      rc=$?
+      printf '[COMMAND RETURNED NONZERO: %s]\n' "$rc" >> "$tmp/$name.txt"
+      printf '%s\tNONZERO\t%s\n' "$name" "$rc" >> "$tmp/summary.tsv"
+    fi
   else
     printf '[UNAVAILABLE: %s]\n' "$1" > "$tmp/$name.txt"
+    printf '%s\tUNAVAILABLE\t-\n' "$name" >> "$tmp/summary.tsv"
   fi
 }
 command_record listeners ss -lntu
